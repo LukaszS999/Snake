@@ -1,0 +1,774 @@
+\documentclass[]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{polski}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{amsfonts}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\newgeometry{tmargin=2.9cm}
+\title{\huge\textbf{Snake - dokumentacja projektu}}
+\author{Maria Stasak i Łukasz Schab}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\setcounter{secnumdepth}{4}
+\titleformat{\paragraph}
+{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
+\titlespacing*{\paragraph}
+{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\small,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=2pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=1,
+}
+\lstset{style=mystyle}
+\begin{document}
+	\maketitle
+	\thispagestyle{empty}
+	\newpage
+	\large
+	\section{Opis ogólny gry Snake}
+	Gra ,,Snake'' to klasyczna gra komputerowa, która zyskała ogromną popularność w latach 90. i 2000. Jej zasady są proste: gracz steruje wężem, który porusza się po planszy, zbierając pojawiające się na niej owoce. Każdy zjedzony owoc powoduje, że wąż się wydłuża, a celem gry jest uzyskanie jak najdłuższego węża, unikając kolizji z własnym ciałem oraz ścianami planszy. Gra kończy się, gdy wąż uderzy w przeszkodę lub sam w siebie. Dzięki prostocie i wciągającej mechanice, ,,Snake'' stał się jedną z najbardziej rozpoznawalnych gier na świecie, często wbudowaną w telefony komórkowe i dostępny w różnych wersjach na różne platformy.
+	\section{Klasy użyte w kodzie}
+	W tej części zostanie opisana struktura klas znajdujacych się w kodzie oraz ich najważniejsze elementy.
+
+	W następującym opisie przez X będziemy oznaczać numer wiersza w wektorach oraz tablicach, zaś przez Y numer kolumny.
+	
+	Jako iż sterowanie w grze odbywa się za pomocą klawiszy WSAD, to kierunek, w którym porusza się wąż będziemy oznaczać jako:
+	\begin{itemize}
+		\item W - jeśli wąż porusza się do góry
+		\item S - jeśli wąż porusza się w dół
+		\item A - jeśli wąż porusza się w lewo
+		\item D - jeśli wąż porusza się w prawo
+	\end{itemize}
+	\subsection{Klasa game}
+	Klasa ta obsługuje planszę i ogólny mechanizm gry.
+	\subsubsection{Zmienne}
+	\begin{itemize}
+		\item \textbf{board}
+		
+		Jest to wektor dwuwymiarowy typu char, w którym przechowywany jest aktualny stan planszy (pozycje poszczególnych elementów), w następujący sposób:
+		\begin{itemize}
+			\item ,, '' - oznacza puste pole na planszy
+			\item ,,+'' - oznacza rogi ramki planszy
+			\item ,,-'' - oznacza górną oraz dolną część ramki planszy
+			\item ,,|'' - oznacza lewą oraz prawą część ramki planszy
+			\item ,,o'' - oznacza pojedyncze segmenty ciała węża (oprócz głowy)
+			\item ,,x'' - oznacza głowę węża
+		\end{itemize}
+		\end{itemize}
+		\begin{lstlisting}[language=C++,lastline=1]
+			std::vector<std::vector<char>> board;
+		\end{lstlisting}
+		\begin{itemize}
+		\item \textbf{fruitX,fruitY}
+		
+		Są to zmienne typu int przechowujące odpowiednio pozycję X i Y owocu.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		int fruitX,fruitY;
+	\end{lstlisting}
+	\subsubsection{Metody}
+	\begin{itemize}
+		\item \textbf{uptSnake}
+		
+		Metoda ta aktualizuje pozycje węża na planszy.
+		Następuje iteracja po długośći węża podczas której w odpowiednie komórki wektora board wstawiane są segmenty węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=9]
+		void game::uptSnake(snake s)
+		{
+			board[s.getSnakeX(0)][s.getSnakeY(0)]='x';
+			for(int i=1;i<(s.getLength());i++)
+			{
+				board[s.getSnakeX(i)][s.getSnakeY(i)]='o';
+			}
+			board[s.getSnakeX(s.getLength()-1)][s.getSnakeY(s.getLength()-1)]=' ';
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{uptFruit}
+		
+		Aktualizuje pozycje owocu na planszy.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		void game::uptFruit()
+		{
+			board[fruitX][fruitY]='@';
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{checkState}
+
+		Sprawdza czy wąż powinien zmienić kierunek na ten podany przez użytkownika, bądź czy powinien zachować swój aktualny kierunek.
+		Posiada ona 5 parametrów gdzie:
+		\begin{itemize}
+			\item x,y - oznaczają odpowiednio pozycję x i y głowy węża
+			\item x1,y1 - oznaczają odpowiednio pozycję x i y elementu następującego po głowie 
+			\item a - oznacza podany przez użytkownika kierunek
+		\end{itemize}
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=32]
+		bool game::checkState(char a,int x,int y,int x1,int y1)
+		{
+			int t=1;
+			switch(a)
+			{
+				case 'w':
+					if((y-1)==y1) 
+					{
+						return 0;
+					}
+					break;
+				case 's':
+					if((y+1)==y1) 
+					{
+						return 0;
+					}
+					break;
+				case 'a':
+					if((x-1)==x1) 
+					{
+						return 0;
+					}
+					break;
+				case 'd':
+					if((x+1)==x1) 
+					{
+						return 0;
+					}
+					break;
+			}
+			return 1;
+		}
+	\end{lstlisting}
+		\begin{itemize}
+		\item \textbf{resetBoard}
+		
+		Resetuje planszę do stanu pustego, tzn. takiego gdzie wszystkie pola poza ramką są puste
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=25]
+		void game::resetBoard()
+		{
+			for(int i=0;i<boardY;i++)
+			{
+				for(int j=0;j<boardX;j++)
+				{
+					if(i==0||i==(boardY-1))
+					{
+						board[j][i]='-';
+					}
+					else if (j==0||j==(boardX-1))
+					{
+						board[j][i]='|';
+					}
+					else
+					{
+						board[j][i]=' ';
+					}
+				}
+			}
+			board[0][0]='+';
+			board[0][boardY-1]='+';
+			board[boardX-1][0]='+';
+			board[boardX-1][boardY-1]='+';
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{ateFruit}
+		
+		Sprawdza czy wąż ,,zjadł'' owoc tzn. czy pozycja głowy węża i aktualna pozycja owocu jest taka sama.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=31]
+		bool game::ateFruit(char a,int x,int y)
+		{
+			switch(a)
+			{
+				case 'w':
+					if(board[x][y-1]=='@') 
+					{
+					return 1;
+					}
+					break;
+				case 's':
+					if(board[x][y+1]=='@') 
+					{
+					return 1;
+					}
+					break;
+				case 'a':
+					if(board[x-1][y]=='@') 
+					{
+					return 1;
+					}
+					break;
+				case 'd':
+					if(board[x+1][y]=='@')
+					{
+					return 1;
+					}
+					break;
+			}
+			return 0;
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{isDead}
+		
+		Sprawdza czy wąż ,,umarł'' tzn. czy pozycja głowy węża nachodzi na ramkę planszy, bądź na inny segment węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=31]
+		bool game::isDead(char a,int x,int y)
+		{
+			switch(a)
+			{
+				case 'w':
+				if(board[x][y-1]=='o'||board[x][y-1]=='|'||board[x][y-1]=='-')
+				{
+				return 1;
+				}	
+				break;
+				case 's':
+				if(board[x][y+1]=='o'||board[x][y+1]=='|'||board[x][y+1]=='-') 
+				{
+				return 1;
+				}
+				break;
+				case 'a':
+				if(board[x-1][y]=='o'||board[x-1][y]=='|'||board[x-1][y]=='-')
+				{
+				return 1;
+				}
+				break;
+				case 'd':
+				if(board[x+1][y]=='o'||board[x+1][y]=='|'||board[x+1][y]=='-') 
+				{
+				return 1;
+				}
+				break;
+			}
+			return 0;
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{genFruit}
+		
+		Pseudo-losowo generuje nowe pozycje owocu.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=10]
+		void game::genFruit()
+		{
+			srand(time(NULL));
+			do
+			{
+				fruitX=(rand()%(boardX-2))+1;
+				fruitY=(rand()%(boardY-2))+1;
+			}
+			while(board[fruitX][fruitY]=='o'||board[fruitX][fruitY]=='x');
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{getFruitX,getFruitY}
+		
+		Zwraca odpowiednio pozycję X i Y owocu.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=9]
+		int game::getFruitX()
+		{
+			return fruitX;
+		}
+		
+		int game::getFruitY()
+		{
+			return fruitY;
+		}
+	\end{lstlisting}
+	\subsubsection{Konstruktor}
+	
+	Konstuktor dostosowuje rozmiar planszy do rozmiaru zadeklarowenego w globalnych zmiennych boardX i boardY. Następnie wypełnia ją odpowiednio znakami.
+	\begin{lstlisting}[language=C++,lastline=25]
+		game::game()
+		{
+			board.resize(boardX,std::vector<char>(boardY,'*'));
+			{
+				for(int j=0;j<boardX;j++)
+				{
+					if(i==0||i==(boardY-1))
+					{
+						board[j][i]='-';
+					}
+					else if (j==0||j==(boardX-1))
+					{
+						board[j][i]='|';
+					}
+					else
+					{
+						board[j][i]=' ';
+					}
+				}
+			}
+			board[0][0]='+';
+			board[0][boardY-1]='+';
+			board[boardX-1][0]='+';
+			board[boardX-1][boardY-1]='+';
+		}
+	\end{lstlisting}
+	\subsubsection{Klasa snake}
+	Klasa ta obsługuje węża i wszystkie jego mechaniki.
+	\subsubsection{Zmienne}
+	\begin{itemize}
+		\item \textbf{snakeX,snakeY}
+		
+		Są to wektory przechowujące pozycje odpowiednio X i Y wszystkich segmentów węża w kolejności od pierwszego (głowa) do ostatniego.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=2]
+		std::vector <int> snakeX;
+		std::vector <int> snakeY;                           
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{direction}
+		
+		Przechowuje aktualny kierunek węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		char direction='d';
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{newdirection}
+		
+		Przechowuje najnowszy podany przez użytkownika kierunek.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		char newdirection='d';
+	\end{lstlisting}
+	\subsubsection{Metody}
+	\begin{itemize}
+		\item \textbf{getSnakeX,getSnakeY}
+		
+		Zwracaja pozycje odpowiednio X i Y seg-tego segmentu węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=9]
+		int snake::getSnakeX(int seg)
+		{
+			return snakeX[seg];
+		}
+		
+		int snake::getSnakeY(int seg)
+		{
+			return snakeY[seg];
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{getLength}
+		
+		Zwraca długość węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		int snake::getLength()
+		{
+			return snakeX.size();
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{getDirection}
+		
+		Zwraca wartość zmiennej direction.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		char snake::getNewDirection()
+		{
+			return newdirection;
+		}
+	\end{lstlisting}
+		\begin{itemize}
+		\item \textbf{getNewDirection}
+		
+		Zwraca wartość zmiennej newdirection.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		char snake::getNewDirection()
+		{
+			return newdirection;
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{mvSnake}
+		
+		Przesuwa o węża o 1 w odpowiednim kierunku.
+		Jeśli podany argument wynosi 1, dodatkowo wydłuża węża o 1. 
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=26]
+		void snake::mvSnake(bool extend)
+		{
+			switch(direction)
+				case 'w':
+				snakeX.insert(snakeX.begin(),snakeX[0]);
+				snakeY.insert(snakeY.begin(),snakeY[0]-1);
+				break;
+				case 's':
+				snakeX.insert(snakeX.begin(),snakeX[0]);
+				snakeY.insert(snakeY.begin(),snakeY[0]+1);
+				break;
+				case 'a':
+				snakeX.insert(snakeX.begin(),snakeX[0]-1);
+				snakeY.insert(snakeY.begin(),snakeY[0]);
+				break;
+				case 'd':
+				snakeX.insert(snakeX.begin(),snakeX[0]+1);
+				snakeY.insert(snakeY.begin(),snakeY[0]);
+				break;
+			}
+			if(extend==0)
+			{
+				snakeX.pop_back();
+				snakeY.pop_back();
+			}
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{changeDirection}
+		
+		Zmienia wartość zmiennej direction na podany argument.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		void snake::changeDirection(char a)
+		{
+			direction=a;
+		}
+	\end{lstlisting}
+		\begin{itemize}
+		\item \textbf{changeNewDirection}
+		
+		Zmienia wartość zmiennej newdirection na podany argument.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		void snake::changeNewDirection(char a)
+		{
+			newdirection=a;
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{resetSnake}
+		
+		Resetuje wektory snakeX i snakeY do stanów początkowych tzn. do takiego jaki ustawiany jest w konstruktorze. Ustawia również wartość direction na ,,d''.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=11]
+		void snake::resetSnake()
+		{
+			direction='d';
+			snakeX.resize(0);
+			snakeY.resize(0);
+			for(int i=0;i<6;i++)
+			{
+				snakeX.push_back(ceil(boardX/2)-i);
+				snakeY.push_back(floor(boardY/2));
+			}
+		}
+	\end{lstlisting}
+	\subsubsection{Konstruktor}
+	Zmienia długość wektorów snakeX i snakeY na 6.
+	Ustawia ich wartośći na początkowe, tj. takie gdzie głowa znajduje sie na środku planszy, a pozostałe segmenty leżą na lewo od niej w linii.
+	\begin{lstlisting}[language=C++,lastline=8]
+		snake::snake()
+		{
+			for(int i=0;i<6;i++)
+			{
+				snakeX.push_back(ceil(boardX/2)-i);
+				snakeY.push_back(floor(boardY/2));
+			}
+		}
+	\end{lstlisting}
+	\subsection{Klasa SnakeProjectDialog}
+	Klasa ta obsługuje główne okno gry, które przedstawione jest na rysunku \ref{okno}.
+	\begin{figure}[h]
+		\centering
+		\includegraphics[scale=0.8]{snake_okienko.png}
+		\caption{Główne okno gry}
+		\label{okno}
+	\end{figure}
+	\subsubsection{Zmienne}
+	\begin{itemize}
+		\item \textbf{Bmaps}
+		
+		Wektor przechowujący bitmapy odpowiadające konkretnym segmentom węża.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		std::vector <wxStaticBitmap*> Bmaps;
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{owoc}
+		
+		Przechowuje bitmapę odpowiadającą owocowi.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		wxStaticBitmap* owoc;
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{gra}
+		
+		Obiekt typu game.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		game gra;
+	\end{lstlisting}
+		\begin{itemize}
+		\item \textbf{waz}
+		
+		Obiekt typu snake.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=1]
+		snake waz;
+	\end{lstlisting}
+	\subsubsection{Metody}
+	\begin{itemize}
+		\item \textbf{OnPanel1KeyDown}
+		
+		Metoda ta wyłapuje wciśnięcia klawiszy, pobiera wciśnięty klawisz. Następnie sprawdza czy jest to jeden z interesujących nas klawiszy tzn. WSAD. Następnie konwertuje go na mały znak i zmienia wartosc newdirection klasy waz na ta wartość.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=22]
+		void SnakeProjectDialog::OnPanel1KeyDown(wxKeyEvent& event)
+		{
+			waz.changeNewDirection(event.GetUnicodeKey());
+			switch(waz.getNewDirection())
+			{
+				case 'W':
+				waz.changeNewDirection('w');
+				break;
+				case 'S':
+				waz.changeNewDirection('s');
+				break;
+				case 'A':
+				waz.changeNewDirection('a');
+				break;
+				case 'D':
+				waz.changeNewDirection('d');
+				break;
+				default:
+				waz.changeNewDirection(' ');
+				break;
+			}
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{gamestart}
+		
+		Metoda obsługująca cały przebieg gry, z uwagi na jej złożoność zostanie opisana w dalszej części dokumentacji.
+	\end{itemize}
+	\begin{itemize}
+		\item \textbf{OnTimer1Trigger}
+		
+		Metoda obsługująca timer, który rozpoczyna grę 50ms po zakończeniu pracy konstruktora.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=4]
+		void SnakeProjectDialog::OnTimer1Trigger(wxTimerEvent& event)
+		{
+			gamestart();
+		}
+	\end{lstlisting}
+	\begin{itemize}
+		\item \textbf{OnButton1Click2}
+		
+		Metoda Obsługująca kliknęcie na przycisk restart.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=5]
+		void SnakeProjectDialog::OnButton1Click2(wxCommandEvent& event)
+		{
+			Panel1->SetFocusIgnoringChildren();
+			gamestart();
+		}
+	\end{lstlisting}
+	\subsubsection{Konstruktor}
+		Tworzy główne okno gry, następnie przeprowadza potrzebne do rozpoczącia gry procesy, takie jak:
+		\begin{itemize}
+			\item Inicjalizacja zmiennej score przechowującej aktualny wynik
+			\item Zaktualizowanie początkowej pozycji węża na planszy
+			\item Ustawienie segmentów w odpowiednie miejsca odpowiadające komórkom w wektorze przechowującym stan gry.
+		\end{itemize}
+		
+		Jako iż WxPanel na którym odbywa się gra, jest rozmiaru 500x500px, Bitmapy są rozmiaru 10x10px, zaś wektor przechowujący stan gry (board) jest rozmiaru 50x50 (bez ramek),w celu konwersji współrzędnych (z tablicy do panelu) potrzebujemy odjąć od współrzędnej 1(jest to kwestia ramek), a następnie przemnożyć ją przez 10.
+	\begin{lstlisting}[language=C++,lastline=40]
+		SnakeProjectDialog::SnakeProjectDialog(wxWindow* parent,wxWindowID id)
+		{
+			(...)
+			SetIcon(wxICON(aaaa));
+			int score=0;
+			gra.uptSnake(waz);
+			gra.genFruit();
+			gra.uptFruit();
+			Bmaps.resize(6);
+			Bmaps[0] = StaticBitmap1;
+			for(int i=1;i<6;i++)
+			{
+				Bmaps[i] = new wxStaticBitmap(Panel1, wxNewId(), wxBitmap(wxImage(_T("Bitmaps\\SnakeBody.png")).Rescale(wxSize(10,10).GetWidth(),wxSize(10,10).GetHeight())), wxPoint(152,104), wxSize(10,10));
+			}
+			for(int i=0;i<6;i++)
+			{
+				Bmaps[i]->Move(((waz.getSnakeX(i)-1)*10),((waz.getSnakeY(i)-1)*10));
+			}
+			owoc = new wxStaticBitmap(Panel1, wxNewId(), wxBitmap(wxImage(_T("Bitmaps\\Fruit.png")).Rescale(wxSize(10,10).GetWidth(),wxSize(10,10).GetHeight())), wxPoint(152,104), wxSize(10,10));
+			Timer1.Start(50,true);
+		}
+	\end{lstlisting}
+	\subsection{Klasa StartDialog}
+	Jest to klasa obsługująca okno startowe programu, przedstawione na rysunku \ref{start}.
+	\begin{figure}[h]
+		\centering
+		\includegraphics[scale=0.8]{drugie_okienko.png}
+		\caption{Okno startowe}
+		\label{start}
+	\end{figure}
+	\subsubsection{Metody}
+	\begin{itemize}
+		\item \textbf{OnButton1Click}
+		
+		Obsługuje kliknęcie na przycisk START.
+		Gdy jest on kliknięty tworzy obiekt typu SnakeProjectDialog i wyświetla główne okno gry.
+	\end{itemize}
+	\begin{lstlisting}[language=C++,lastline=6]
+		void StartDialog::OnButton1Click(wxCommandEvent& event)
+		{
+			auto snake = new SnakeProjectDialog(this);
+			snake->ShowModal();
+			delete snake;
+		}
+	\end{lstlisting}
+	\section{Działanie gry}
+	W tej sekcji opisane zostanie działanie funkcji gamestart. Odpowiada za cały proces przebiegu gry. Wykorzystuje ona wszystkie wyżej opisane klasy.
+	Poniżej przedstawiony jest szczegółowy algorytm działania tej funkcji:
+	\begin{enumerate}
+		\item Doprowadzenie gry do stanu początkowego (jako iż gra może być restartowana), to znaczy takiego w jakim zostawia ją początkowo konstruktor.
+		\item Rozpoczęcie iteracji w pętli nieskończonej.
+		\item Zaktualizowanie wyświetlanego wyniku.
+		\item Pobranie kierunku ze zmiennej newdirection.
+		\item Sprawdzenie czy wąż zjadł owoc, jesli tak wydłużenie węża.
+		\item Sprawdzenie czy gra nie została przegrana, jeśli tak, wyświetlenie komunikatu przedstawionego na rysunku \ref{koniec}, następnie zakończenie iteracji.
+		\item Zaktualizowanie bitmap na panelu zgodnie z aktualnym stanem gry.
+		\item Kontynuacja iteracji.
+	\end{enumerate}
+	
+	\begin{lstlisting}[language=C++,lastline=81]
+		void SnakeProjectDialog::gamestart()
+		{
+			if(Bmaps.size()>6)
+			{
+				for(int i=6;i<Bmaps.size();i++)
+				{
+					Bmaps[i]->Destroy();
+				}
+			}
+			Bmaps.resize(6);
+			gra.resetBoard();
+			waz.resetSnake();
+			gra.uptSnake(waz);
+			gra.uptFruit();
+			owoc->Move(((gra.getFruitX()-1)*10),((gra.getFruitY()-1)*10));
+			for(int i=0;i<6;i++)
+			{
+				Bmaps[i]->Move(((waz.getSnakeX(i)-1)*10),((waz.getSnakeY(i)-1)*10));
+			}
+			char d='d';
+			int score=0;
+			while(true)
+			{
+				StaticText1->SetLabel("Score: "+std::to_string(score));
+				wxYield();
+				
+				ssleep(50000);        
+				char test=waz.getNewDirection();
+				if(test=='w'||test=='s'||test=='a'||test=='d')
+				{
+					d=test;
+					
+				}
+				int state=gra.checkState(d,waz.getSnakeX(0),waz.getSnakeY(0),waz.getSnakeX(1),waz.getSnakeY(1)); 
+				int extend=0;     
+				if(state==1)
+				{
+					waz.changeDirection(d);
+				}
+				if(gra.ateFruit(waz.getDirection(),waz.getSnakeX(0),waz.getSnakeY(0)))
+				{
+					gra.genFruit();
+					gra.uptFruit();
+					owoc->Move(((gra.getFruitX()-1)*10),((gra.getFruitY()-1)*10));
+					extend=1;
+					score++;
+				}
+				if(gra.isDead(waz.getDirection(),waz.getSnakeX(0),waz.getSnakeY(0)))
+				{
+					std::string tekst = "Przegrales! Twoj wynik to: " + std::to_string(score);
+					wxMessageBox(tekst,"KONIEC GRY");
+					break;
+				}
+				waz.mvSnake(extend);
+				gra.uptSnake(waz);
+				switch(waz.getDirection())
+				{
+					case 'w':
+					Bmaps[0]->SetBitmap(wxBitmap(wxImage(_T("Bitmaps\\SnakeHeadW.png"))));
+					break;
+					case 's':
+					Bmaps[0]->SetBitmap(wxBitmap(wxImage(_T("Bitmaps\\SnakeHeadS.png"))));
+					break;
+					case 'a':
+					Bmaps[0]->SetBitmap(wxBitmap(wxImage(_T("Bitmaps\\SnakeHeadA.png"))));
+					break;
+					case 'd':
+					Bmaps[0]->SetBitmap(wxBitmap(wxImage(_T("Bitmaps\\SnakeHeadD.png"))));
+					break;
+				}
+				if(waz.getLength()!=Bmaps.size())
+				{
+					Bmaps.push_back(new wxStaticBitmap(Panel1, wxNewId(), wxBitmap(wxImage(_T("Bitmaps\\SnakeBody.png")).Rescale(wxSize(10,10).GetWidth(),wxSize(10,10).GetHeight())), wxPoint(waz.getSnakeX(waz.getLength()-1)*10,waz.getSnakeY(waz.getLength()-1)*10), wxSize(10,10)));
+				}
+				Bmaps[0]->Move((waz.getSnakeX(0)-1)*10,(waz.getSnakeY(0)-1)*10);
+				for(int i=1;i<waz.getLength();i++)
+				{
+					Bmaps[i]->Move((waz.getSnakeX(i)-1)*10,(waz.getSnakeY(i)-1)*10);
+				}
+			}
+		}
+	\end{lstlisting}
+			\begin{figure}[h]
+		\centering
+		\includegraphics[scale=1.5]{koniecgry.png}
+		\caption{Powiadomienie o przegranej}
+		\label{koniec}
+	\end{figure}
+	\section{Podział obowiązków w grupie}
+	\begin{enumerate}
+		\item Tworzenie kodu:
+		\begin{itemize}
+			\item Łukasz Schab - 60\%
+			\item Maria Stasak - 40\%
+		\end{itemize}
+		\item Dokumentacja: 
+		\begin{itemize}
+			\item Łukasz Schab - 50\%
+			\item Maria Stasak - 50\%
+		\end{itemize}
+		\item Korekcja błędów:
+		\begin{itemize}
+			\item Łukasz Schab - 35\%
+			\item Maria Stasak - 65\%
+		\end{itemize}
+	\end{enumerate}
+\end{document}
